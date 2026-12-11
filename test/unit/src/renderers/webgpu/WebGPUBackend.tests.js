@@ -54,6 +54,63 @@ export default QUnit.module( 'Renderers', () => {
 
 			} );
 
+			QUnit.test( 'XR output uses an sRGB view when the layer texture allows it', async ( assert ) => {
+
+				const renderer = await getSharedRenderer( 'webgpu' );
+
+				if ( renderer === null || renderer.backend.isWebGPUBackend !== true ) {
+
+					assert.ok( true, 'SKIPPED: WebGPU is not available.' );
+					return;
+
+				}
+
+				const device = renderer.backend.device;
+				const material = new NodeMaterial();
+				material.fragmentNode = vec4( 1 );
+
+				const quad = new QuadMesh( material );
+				const viewSupport = renderer.backend.compatibilityMode ? [ false ] : [ false, true ];
+
+				for ( const supportsSRGB of viewSupport ) {
+
+					const target = new RenderTarget( 1, 1, { depthBuffer: false, samples: supportsSRGB ? 4 : 0 } );
+					const colorTexture = device.createTexture( {
+						size: [ 1, 1 ],
+						format: 'rgba8unorm',
+						viewFormats: supportsSRGB ? [ 'rgba8unorm-srgb' ] : [],
+						usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC
+					} );
+
+					device.pushErrorScope( 'validation' );
+					try {
+
+						renderer.setRenderTarget( null );
+						renderer.setOutputRenderTarget( target );
+						await renderer.backend.setXRRenderTargetTextures( target, colorTexture );
+
+						assert.strictEqual( renderer.needsFrameBufferTarget, ! supportsSRGB, 'A color pass is needed when the sRGB view is unavailable.' );
+
+						quad.render( renderer );
+
+					} finally {
+
+						renderer.setRenderTarget( null );
+						renderer.setOutputRenderTarget( null );
+						target.dispose();
+						colorTexture.destroy();
+
+						const error = await device.popErrorScope();
+						assert.strictEqual( error, null, 'The selected view and render pipeline are compatible.' );
+
+					}
+
+				}
+
+				material.dispose();
+
+			} );
+
 		} );
 
 	} );
