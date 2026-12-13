@@ -1611,6 +1611,8 @@ ${ flowData.code }
 	 */
 	enableMultiview() {
 
+		this.multiview = true;
+
 		this.enableExtension( 'GL_OVR_multiview2', 'require', 'fragment' );
 		this.enableExtension( 'GL_OVR_multiview2', 'require', 'vertex' );
 

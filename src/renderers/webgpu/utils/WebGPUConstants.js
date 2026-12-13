@@ -345,7 +345,11 @@ export const GPUFeatureName = {
 	DualSourceBlending: 'dual-source-blending',
 	Subgroups: 'subgroups',
 	TextureFormatsTier1: 'texture-formats-tier1',
-	TextureFormatsTier2: 'texture-formats-tier2'
+	TextureFormatsTier2: 'texture-formats-tier2',
+	// Not in the WebGPU spec yet: multiview (one render pass for both XR views) as Quest Browser exposes it
+	// (chrome://flags/#enable-unsafe-webgpu), plus the multisampled 2D array textures it needs with MSAA.
+	ViewInstancing: 'view-instancing',
+	MultisampledArrayTextures: 'multisampled-array-textures'
 };
 
 export const GPUFeatureMap = {

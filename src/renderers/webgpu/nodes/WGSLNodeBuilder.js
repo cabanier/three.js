@@ -1895,6 +1895,25 @@ ${ flowData.code }
 	}
 
 	/**
+	 * Enables multiview (view instancing): the program draws every view of a multiview render
+	 * pass at once. Both stages declare `@builtin( view_index )`, even when they do not read it:
+	 * Quest's Dawn gives a pipeline the multiview view mask only when a stage declares it, and every
+	 * pipeline drawn in a multiview pass needs that mask. Nodes read the view index as
+	 * `gl_ViewID_OVR`, a module-scope copy of the builtin set at the start of `main()`.
+	 */
+	enableMultiview() {
+
+		this.multiview = true;
+
+		this.enableDirective( 'view_instancing', 'vertex' );
+		this.enableDirective( 'view_instancing', 'fragment' );
+
+		this.getBuiltin( 'view_index', 'viewIndex', 'u32', 'attribute' );
+		this.getBuiltin( 'view_index', 'viewIndex', 'u32', 'fragment' );
+
+	}
+
+	/**
 	 * Returns the builtins of the given shader stage as a WGSL string.
 	 *
 	 * @param {string} shaderStage - The shader stage.
@@ -2546,6 +2565,15 @@ ${ flowData.code }
 			//
 
 			let flow = '// code\n\n';
+
+			if ( this.multiview === true && shaderStage !== 'compute' ) {
+
+				stageData.vars = 'var<private> gl_ViewID_OVR : u32;\n' + stageData.vars;
+
+				flow += 'gl_ViewID_OVR = viewIndex;\n\n\t';
+
+			}
+
 			flow += this.flowCode[ shaderStage ];
 
 			const flowNodes = this.flowNodes[ shaderStage ];

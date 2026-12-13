@@ -412,7 +412,7 @@ class XRManager extends EventDispatcher {
 
 		/**
 		 * Whether the usage of multiview is actually enabled. This flag only evaluates to `true`
-		 * if multiview has been requested by the application and the `OVR_multiview2` is available.
+		 * if multiview has been requested by the application and the backend supports it.
 		 *
 		 * @private
 		 * @type {boolean}
@@ -803,6 +803,12 @@ class XRManager extends EventDispatcher {
 
 		this._webgpuSupplyDepth = supplyDepth;
 
+		const renderer = this._renderer;
+		const useMultiview = this._useMultiviewIfPossible === true &&
+			glProjLayer.textureArrayLength === 2 &&
+			renderer.hasFeature( 'view-instancing' ) &&
+			( renderer.samples <= 1 || renderer.hasFeature( 'multisampled-array-textures' ) );
+
 		let depthTexture = null;
 
 		if ( supplyDepth === true ) {
@@ -819,7 +825,7 @@ class XRManager extends EventDispatcher {
 			magFilter: LinearFilter,
 			depthBuffer: true,
 			depthTexture: depthTexture,
-			multiview: false,
+			multiview: useMultiview,
 			useArrayDepthTexture: true,
 			storeMultisampledColorBuffer: false,
 			storeMultisampledDepthBuffer: false,
@@ -838,13 +844,13 @@ class XRManager extends EventDispatcher {
 
 		}
 
-		if ( this._useMultiviewIfPossible === true ) {
+		if ( this._useMultiviewIfPossible === true && useMultiview === false ) {
 
-			warnOnce( 'THREE.XRManager: WebGPU XR does not support multiview yet. Disabling multiview for this XR session.' );
+			warnOnce( 'XRManager: WebGPU XR multiview requires a two-layer projection texture and the "view-instancing" device feature (plus "multisampled-array-textures" with MSAA).' );
 
 		}
 
-		this._useMultiview = false;
+		this._useMultiview = useMultiview;
 
 	}
 

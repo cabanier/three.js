@@ -275,6 +275,14 @@ class NodeBuilder {
 		this.camera = null;
 
 		/**
+		 * Whether the shader is built for a multiview render pass.
+		 *
+		 * @type {boolean}
+		 * @default false
+		 */
+		this.multiview = false;
+
+		/**
 		 * A list of all nodes the builder is processing
 		 * for this 3D object.
 		 *

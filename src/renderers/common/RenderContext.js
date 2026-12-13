@@ -259,6 +259,15 @@ class RenderContext {
 		this.fullscreenPass = false;
 
 		/**
+		 * Whether the render target is multiview: the pass draws every view (array layer)
+		 * at once and shaders select the view with the view index.
+		 *
+		 * @type {boolean}
+		 * @default false
+		 */
+		this.multiview = false;
+
+		/**
 		 * This flag can be used for type testing.
 		 *
 		 * @type {boolean}

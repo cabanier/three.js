@@ -272,7 +272,7 @@ class StandardDrawingPipeline {
 
 		}
 
-		if ( object.isBundleGroup === true && renderer.backend.beginBundle !== undefined ) {
+		if ( object.isBundleGroup === true && renderer.backend.beginBundle !== undefined && ( renderer.backend.isWebGPUBackend !== true || renderer._currentRenderContext?.multiview !== true ) ) {
 
 			const baseRenderList = renderList;
 

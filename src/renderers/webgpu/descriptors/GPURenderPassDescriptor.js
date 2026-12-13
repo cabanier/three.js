@@ -50,6 +50,15 @@ class GPURenderPassDescriptor {
 		 */
 		this.maxDrawCount = 50000000;
 
+		/**
+		 * The number of views of a multiview (view-instanced) render pass. Values above `1`
+		 * need the `view-instancing` feature and attachments with that many array layers.
+		 *
+		 * @type {number}
+		 * @default 1
+		 */
+		this.viewCount = 1;
+
 	}
 
 	/**
@@ -64,6 +73,7 @@ class GPURenderPassDescriptor {
 		this.occlusionQuerySet = undefined;
 		this.timestampWrites = undefined;
 		this.maxDrawCount = 50000000;
+		this.viewCount = 1;
 
 	}
 

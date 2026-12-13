@@ -354,11 +354,13 @@ class WebGPUTextureUtils {
 		const { samples, primarySamples, isMSAA } = backend.utils.getTextureSampleData( texture );
 		const renderTarget = texture.renderTarget;
 
-		// WebGPU multisampled 2D textures can only have a single array layer.
-		const useSeparateMSAATextures = samples > 1 && renderTarget !== null && depth > 1 && dimension === GPUTextureDimension.TwoD;
+		// WebGPU multisampled 2D textures can only have a single array layer, except with the
+		// `multisampled-array-textures` feature, which multiview render targets use.
+		const useMSAAArrayTexture = samples > 1 && renderTarget !== null && renderTarget.multiview === true && depth > 1 && dimension === GPUTextureDimension.TwoD && backend.hasFeature( 'multisampled-array-textures' );
+		const useSeparateMSAATextures = samples > 1 && renderTarget !== null && depth > 1 && dimension === GPUTextureDimension.TwoD && useMSAAArrayTexture === false;
 		const supportsTransientAttachments = GPUTextureUsage.TRANSIENT_ATTACHMENT !== undefined;
 		// Layered rendering can resume after a framebuffer copy, so its attachments must support loading.
-		const useTransientAttachments = supportsTransientAttachments && useSeparateMSAATextures === false;
+		const useTransientAttachments = supportsTransientAttachments && useSeparateMSAATextures === false && useMSAAArrayTexture === false;
 		const useTransientDepthAttachment = texture.isDepthTexture === true &&
 			useTransientAttachments &&
 			renderTarget?.storeMultisampledDepthBuffer === false &&
@@ -429,7 +431,7 @@ class WebGPUTextureUtils {
 
 		}
 
-		if ( isMSAA || useSeparateMSAATextures ) {
+		if ( isMSAA || useSeparateMSAATextures || useMSAAArrayTexture ) {
 
 			const msaaTextureDescriptorGPU = Object.assign( {}, textureDescriptorGPU );
 

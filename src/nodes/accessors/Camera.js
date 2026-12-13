@@ -82,7 +82,7 @@ export const cameraFar = /*@__PURE__*/ uniform( 'float' ).setName( 'cameraFar' )
  * @tsl
  * @type {UniformNode<mat4>}
  */
-export const cameraProjectionMatrix = /*@__PURE__*/ ( Fn( ( { camera, renderer } ) => {
+export const cameraProjectionMatrix = /*@__PURE__*/ ( Fn( ( { camera, renderer, multiview } ) => {
 
 	let cameraProjectionMatrix;
 
@@ -104,7 +104,7 @@ export const cameraProjectionMatrix = /*@__PURE__*/ ( Fn( ( { camera, renderer }
 
 		} );
 
-		cameraProjectionMatrix = cameraArray.element( camera.isMultiViewCamera ? builtin( 'gl_ViewID_OVR' ) : cameraIndex );
+		cameraProjectionMatrix = cameraArray.element( camera.isMultiViewCamera && multiview === true ? builtin( 'gl_ViewID_OVR' ) : cameraIndex );
 
 	} else {
 
@@ -128,7 +128,7 @@ export const cameraProjectionMatrix = /*@__PURE__*/ ( Fn( ( { camera, renderer }
  * @tsl
  * @type {UniformNode<mat4>}
  */
-export const cameraProjectionMatrixInverse = /*@__PURE__*/ ( Fn( ( { camera, renderer } ) => {
+export const cameraProjectionMatrixInverse = /*@__PURE__*/ ( Fn( ( { camera, renderer, multiview } ) => {
 
 	let cameraProjectionMatrixInverse;
 
@@ -150,7 +150,7 @@ export const cameraProjectionMatrixInverse = /*@__PURE__*/ ( Fn( ( { camera, ren
 
 		} );
 
-		cameraProjectionMatrixInverse = cameraArray.element( camera.isMultiViewCamera ? builtin( 'gl_ViewID_OVR' ) : cameraIndex );
+		cameraProjectionMatrixInverse = cameraArray.element( camera.isMultiViewCamera && multiview === true ? builtin( 'gl_ViewID_OVR' ) : cameraIndex );
 
 	} else {
 
@@ -174,7 +174,7 @@ export const cameraProjectionMatrixInverse = /*@__PURE__*/ ( Fn( ( { camera, ren
  * @tsl
  * @type {UniformNode<mat4>}
  */
-export const cameraViewMatrix = /*@__PURE__*/ ( Fn( ( { camera, renderer } ) => {
+export const cameraViewMatrix = /*@__PURE__*/ ( Fn( ( { camera, renderer, multiview } ) => {
 
 	let cameraViewMatrix;
 
@@ -196,7 +196,7 @@ export const cameraViewMatrix = /*@__PURE__*/ ( Fn( ( { camera, renderer } ) => 
 
 		} );
 
-		cameraViewMatrix = cameraArray.element( camera.isMultiViewCamera ? builtin( 'gl_ViewID_OVR' ) : cameraIndex );
+		cameraViewMatrix = cameraArray.element( camera.isMultiViewCamera && multiview === true ? builtin( 'gl_ViewID_OVR' ) : cameraIndex );
 
 	} else {
 
@@ -220,7 +220,7 @@ export const cameraViewMatrix = /*@__PURE__*/ ( Fn( ( { camera, renderer } ) => 
  * @tsl
  * @type {UniformNode<mat4>}
  */
-export const cameraWorldMatrix = /*@__PURE__*/ ( Fn( ( { camera, renderer } ) => {
+export const cameraWorldMatrix = /*@__PURE__*/ ( Fn( ( { camera, renderer, multiview } ) => {
 
 	let cameraWorldMatrix;
 
@@ -242,7 +242,7 @@ export const cameraWorldMatrix = /*@__PURE__*/ ( Fn( ( { camera, renderer } ) =>
 
 		} );
 
-		cameraWorldMatrix = cameraArray.element( camera.isMultiViewCamera ? builtin( 'gl_ViewID_OVR' ) : cameraIndex );
+		cameraWorldMatrix = cameraArray.element( camera.isMultiViewCamera && multiview === true ? builtin( 'gl_ViewID_OVR' ) : cameraIndex );
 
 	} else {
 
@@ -266,7 +266,7 @@ export const cameraWorldMatrix = /*@__PURE__*/ ( Fn( ( { camera, renderer } ) =>
  * @tsl
  * @type {UniformNode<mat3>}
  */
-export const cameraNormalMatrix = /*@__PURE__*/ ( Fn( ( { camera, renderer } ) => {
+export const cameraNormalMatrix = /*@__PURE__*/ ( Fn( ( { camera, renderer, multiview } ) => {
 
 	let cameraNormalMatrix;
 
@@ -288,7 +288,7 @@ export const cameraNormalMatrix = /*@__PURE__*/ ( Fn( ( { camera, renderer } ) =
 
 		} );
 
-		cameraNormalMatrix = cameraArray.element( camera.isMultiViewCamera ? builtin( 'gl_ViewID_OVR' ) : cameraIndex );
+		cameraNormalMatrix = cameraArray.element( camera.isMultiViewCamera && multiview === true ? builtin( 'gl_ViewID_OVR' ) : cameraIndex );
 
 	} else {
 
@@ -312,7 +312,7 @@ export const cameraNormalMatrix = /*@__PURE__*/ ( Fn( ( { camera, renderer } ) =
  * @tsl
  * @type {UniformNode<vec3>}
  */
-export const cameraPosition = /*@__PURE__*/ ( Fn( ( { camera, renderer } ) => {
+export const cameraPosition = /*@__PURE__*/ ( Fn( ( { camera, renderer, multiview } ) => {
 
 	let cameraPosition;
 
@@ -343,7 +343,7 @@ export const cameraPosition = /*@__PURE__*/ ( Fn( ( { camera, renderer } ) => {
 
 		} );
 
-		cameraPosition = cameraArray.element( camera.isMultiViewCamera ? builtin( 'gl_ViewID_OVR' ) : cameraIndex );
+		cameraPosition = cameraArray.element( camera.isMultiViewCamera && multiview === true ? builtin( 'gl_ViewID_OVR' ) : cameraIndex );
 
 	} else {
 
@@ -368,7 +368,7 @@ export const cameraPosition = /*@__PURE__*/ ( Fn( ( { camera, renderer } ) => {
  * @tsl
  * @type {UniformNode<vec4>}
  */
-export const cameraViewport = /*@__PURE__*/ ( Fn( ( { camera, renderer } ) => {
+export const cameraViewport = /*@__PURE__*/ ( Fn( ( { camera, renderer, multiview } ) => {
 
 	let cameraViewport;
 
@@ -390,7 +390,7 @@ export const cameraViewport = /*@__PURE__*/ ( Fn( ( { camera, renderer } ) => {
 
 		} );
 
-		cameraViewport = cameraArray.element( cameraIndex );
+		cameraViewport = cameraArray.element( camera.isMultiViewCamera && multiview === true ? builtin( 'gl_ViewID_OVR' ) : cameraIndex );
 
 	} else {
 
