@@ -130,6 +130,7 @@
 				renderer.setSize( window.innerWidth, window.innerHeight );
 				renderer.setAnimationLoop( animate );
 				renderer.xr.enabled = true;
+				renderer.xr.lateLatching = new URLSearchParams( location.search ).get( 'lateLatch' ) === '1';
 
 				return renderer;
 

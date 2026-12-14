@@ -2,7 +2,7 @@ import { hashArray, hashString } from '../../nodes/core/NodeUtils.js';
 
 let _id = 0;
 const _protoKeysCache = new WeakMap();
-const _cacheKeyValues = [ 0, 0, 0, 0, 0, 0 ];
+const _cacheKeyValues = [ 0, 0, 0, 0, 0, 0, 0 ];
 const _enumProperties = [ 'side', 'blending', 'combine', 'normalMapType' ];
 
 function getKeys( obj ) {
@@ -1034,6 +1034,15 @@ class RenderObject {
 		_cacheKeyValues[ 3 ] = this.renderer.contextNode.id;
 		_cacheKeyValues[ 4 ] = this.renderer.contextNode.version;
 		_cacheKeyValues[ 5 ] = this.context.multiview === true ? 1 : 0;
+		let xrLateLatching = 0;
+
+		if ( this.context.renderTarget?.xrLateViewUniforms != null ) {
+
+			xrLateLatching = this.camera._xrCameraParent ? 2 : 1;
+
+		}
+
+		_cacheKeyValues[ 6 ] = xrLateLatching;
 
 		return hashArray( _cacheKeyValues );
 

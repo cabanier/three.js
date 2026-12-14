@@ -2349,7 +2349,9 @@ class WebGPUBackend extends Backend {
 			// compare native bind groups
 
 			const bindGroup = bindings[ i ];
-			const bindGroupGPU = this.get( bindGroup ).group;
+			const bindingData = this.get( bindGroup );
+			const bindGroupGPU = bindingData.xrLateViewGroups === undefined ? bindingData.group :
+				this.bindingUtils.getXRLateViewBindGroup( bindGroup, context.renderTarget.xrLateViewUniforms );
 
 			if ( currentBindingGroups[ i ] !== bindGroupGPU ) {
 
@@ -3098,6 +3100,8 @@ class WebGPUBackend extends Backend {
 	 */
 	createUniformBuffer( uniformBuffer ) {
 
+		if ( uniformBuffer.nodeUniform?.isXRLateViewUniforms === true ) return;
+
 		const uniformBufferData = this.get( uniformBuffer );
 
 		if ( uniformBufferData.buffer === undefined ) {
@@ -3148,6 +3152,8 @@ class WebGPUBackend extends Backend {
 	 * @param {Buffer} uniformBuffer - The uniform buffer.
 	 */
 	destroyUniformBuffer( uniformBuffer ) {
+
+		if ( uniformBuffer.nodeUniform?.isXRLateViewUniforms === true ) return;
 
 		const uniformBufferData = this.get( uniformBuffer );
 

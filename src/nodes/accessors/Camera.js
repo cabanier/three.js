@@ -1,7 +1,10 @@
 import { uniform } from '../core/UniformNode.js';
 import { renderGroup, sharedUniformGroup } from '../core/UniformGroupNode.js';
+import { Matrix3 } from '../../math/Matrix3.js';
+import { Matrix4 } from '../../math/Matrix4.js';
 import { Vector3 } from '../../math/Vector3.js';
-import { Fn, vec4 } from '../tsl/TSLBase.js';
+import { Fn, mat3, uint, vec4 } from '../tsl/TSLBase.js';
+import { buffer } from './BufferNode.js';
 import { uniformArray } from './UniformArrayNode.js';
 import { builtin } from './BuiltinNode.js';
 import { screenSize } from '../display/ScreenNode.js';
@@ -11,6 +14,31 @@ import { screenSize } from '../display/ScreenNode.js';
 // buffers, while builders with matching counts still share them.
 
 const _cameraArrays = /*@__PURE__*/ new WeakMap();
+
+const _xrLateViewUniforms = /*@__PURE__*/ ( () => {
+
+	const uniforms = buffer( new Float32Array( 128 ), 'mat4', 8 ).setName( 'xrLateViewUniforms' ).setGroup( renderGroup );
+	uniforms.isXRLateViewUniforms = true;
+	return uniforms;
+
+} )();
+
+function xrLateViewMatrix( offset ) {
+
+	// Each eye has view, projection, inverse view, and inverse projection.
+	return _xrLateViewUniforms.element( uint( builtin( 'gl_ViewID_OVR' ) ).mul( 4 ).add( offset ) );
+
+}
+
+const xrWorldFromReference = /*@__PURE__*/ uniform( new Matrix4() ).setGroup( renderGroup )
+	.onRenderUpdate( ( { camera }, self ) => camera._xrCameraParent ?
+		self.value.copy( camera._xrCameraParent.matrixWorld ) : self.value.identity() );
+const xrReferenceFromWorld = /*@__PURE__*/ uniform( new Matrix4() ).setGroup( renderGroup )
+	.onRenderUpdate( ( { camera }, self ) => camera._xrCameraParent ?
+		self.value.copy( camera._xrCameraParent.matrixWorld ).invert() : self.value.identity() );
+const xrNormalFromWorld = /*@__PURE__*/ uniform( new Matrix3() ).setGroup( renderGroup )
+	.onRenderUpdate( ( { camera }, self ) => camera._xrCameraParent ?
+		self.value.setFromMatrix4( camera._xrCameraParent.matrixWorld ).transpose() : self.value.identity() );
 
 function getCameraArray( renderer, camera, name, create ) {
 
@@ -82,7 +110,9 @@ export const cameraFar = /*@__PURE__*/ uniform( 'float' ).setName( 'cameraFar' )
  * @tsl
  * @type {UniformNode<mat4>}
  */
-export const cameraProjectionMatrix = /*@__PURE__*/ ( Fn( ( { camera, renderer, multiview } ) => {
+export const cameraProjectionMatrix = /*@__PURE__*/ ( Fn( ( { camera, renderer, multiview, xrLateLatching } ) => {
+
+	if ( xrLateLatching === true ) return xrLateViewMatrix( 1 );
 
 	let cameraProjectionMatrix;
 
@@ -128,7 +158,9 @@ export const cameraProjectionMatrix = /*@__PURE__*/ ( Fn( ( { camera, renderer, 
  * @tsl
  * @type {UniformNode<mat4>}
  */
-export const cameraProjectionMatrixInverse = /*@__PURE__*/ ( Fn( ( { camera, renderer, multiview } ) => {
+export const cameraProjectionMatrixInverse = /*@__PURE__*/ ( Fn( ( { camera, renderer, multiview, xrLateLatching } ) => {
+
+	if ( xrLateLatching === true ) return xrLateViewMatrix( 3 );
 
 	let cameraProjectionMatrixInverse;
 
@@ -174,7 +206,14 @@ export const cameraProjectionMatrixInverse = /*@__PURE__*/ ( Fn( ( { camera, ren
  * @tsl
  * @type {UniformNode<mat4>}
  */
-export const cameraViewMatrix = /*@__PURE__*/ ( Fn( ( { camera, renderer, multiview } ) => {
+export const cameraViewMatrix = /*@__PURE__*/ ( Fn( ( { camera, renderer, multiview, xrLateLatching } ) => {
+
+	if ( xrLateLatching === true ) {
+
+		const view = xrLateViewMatrix( 0 );
+		return camera._xrCameraParent ? view.mul( xrReferenceFromWorld ) : view;
+
+	}
 
 	let cameraViewMatrix;
 
@@ -220,7 +259,14 @@ export const cameraViewMatrix = /*@__PURE__*/ ( Fn( ( { camera, renderer, multiv
  * @tsl
  * @type {UniformNode<mat4>}
  */
-export const cameraWorldMatrix = /*@__PURE__*/ ( Fn( ( { camera, renderer, multiview } ) => {
+export const cameraWorldMatrix = /*@__PURE__*/ ( Fn( ( { camera, renderer, multiview, xrLateLatching } ) => {
+
+	if ( xrLateLatching === true ) {
+
+		const inverseView = xrLateViewMatrix( 2 );
+		return camera._xrCameraParent ? xrWorldFromReference.mul( inverseView ) : inverseView;
+
+	}
 
 	let cameraWorldMatrix;
 
@@ -266,7 +312,14 @@ export const cameraWorldMatrix = /*@__PURE__*/ ( Fn( ( { camera, renderer, multi
  * @tsl
  * @type {UniformNode<mat3>}
  */
-export const cameraNormalMatrix = /*@__PURE__*/ ( Fn( ( { camera, renderer, multiview } ) => {
+export const cameraNormalMatrix = /*@__PURE__*/ ( Fn( ( { camera, renderer, multiview, xrLateLatching } ) => {
+
+	if ( xrLateLatching === true ) {
+
+		const normal = mat3( xrLateViewMatrix( 0 ) );
+		return camera._xrCameraParent ? normal.mul( xrNormalFromWorld ) : normal;
+
+	}
 
 	let cameraNormalMatrix;
 
@@ -312,7 +365,9 @@ export const cameraNormalMatrix = /*@__PURE__*/ ( Fn( ( { camera, renderer, mult
  * @tsl
  * @type {UniformNode<vec3>}
  */
-export const cameraPosition = /*@__PURE__*/ ( Fn( ( { camera, renderer, multiview } ) => {
+export const cameraPosition = /*@__PURE__*/ ( Fn( ( { camera, renderer, multiview, xrLateLatching } ) => {
+
+	if ( xrLateLatching === true ) return cameraWorldMatrix.mul( vec4( 0, 0, 0, 1 ) ).xyz;
 
 	let cameraPosition;
 

@@ -111,6 +111,15 @@ class XRManager extends EventDispatcher {
 		this._cameraXR = new ArrayCamera();
 
 		/**
+		 * Use the browser's late-latched view uniforms for WebGPU stereo rendering
+		 * when available. CPU culling and input still use the animation-frame pose.
+		 *
+		 * @type {boolean}
+		 * @default false
+		 */
+		this.lateLatching = false;
+
+		/**
 		 * The current near value of the XR camera.
 		 *
 		 * @private
@@ -1491,6 +1500,8 @@ class XRManager extends EventDispatcher {
 		const parent = camera.parent;
 		const cameras = cameraXR.cameras;
 
+		cameraXR._xrCameraParent = parent;
+
 		updateCamera( cameraXR, parent );
 
 		for ( let i = 0; i < cameras.length; i ++ ) {
@@ -1853,15 +1864,23 @@ function onAnimationFrame( time, frame ) {
 	const glBaseLayer = this._glBaseLayer;
 
 	const referenceSpace = this.getReferenceSpace();
-	const pose = frame.getViewerPose( referenceSpace );
+	const isWebGPUSession = this._isWebGPUSession();
+	const requestGPUViewerPose = isWebGPUSession && this.lateLatching && this._useMultiview &&
+		// eslint-disable-next-line compat/compat -- feature detection for the experimental overload
+		globalThis.XRPose !== undefined && 'gpuResource' in globalThis.XRPose.prototype;
+	const pose = requestGPUViewerPose ? frame.getViewerPose( referenceSpace, {
+		gpuBinding: this._webgpuBinding,
+		projectionLayer: this._glProjLayer
+	} ) : frame.getViewerPose( referenceSpace );
 
 	this._xrFrame = frame;
+	if ( this._xrRenderTarget !== null ) this._xrRenderTarget.xrLateViewUniforms = null;
 
 	if ( pose !== null ) {
 
 		const views = pose.views;
 
-		const webgpuViewData = this._isWebGPUSession() ? this._getWebGPUViewData( views ) : null;
+		const webgpuViewData = isWebGPUSession ? this._getWebGPUViewData( views ) : null;
 
 		if ( this._glBaseLayer !== null && webgpuViewData === null ) {
 
@@ -1970,6 +1989,8 @@ function onAnimationFrame( time, frame ) {
 				webgpuViewData.viewDescriptors,
 				webgpuViewData.depthTexture
 			);
+
+			xrRenderTarget.xrLateViewUniforms = requestGPUViewerPose ? pose.gpuResource : null;
 
 		}
 

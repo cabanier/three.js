@@ -4,10 +4,12 @@ import NodeBuilderState from './NodeBuilderState.js';
 import NodeMaterial from '../../../materials/nodes/NodeMaterial.js';
 import { cubeMapNode } from '../../../nodes/utils/CubeMapNode.js';
 import { NodeFrame, NodeUpdateType, StackTrace } from '../../../nodes/Nodes.js';
-import { renderGroup, cubeTexture, texture, textureMatrix, fog, rangeFogFactor, densityFogFactor, reference, pmremTexture, screenUV, uniform, vec3 } from '../../../nodes/TSL.js';
+import { renderGroup, cubeTexture, texture, textureMatrix, fog, rangeFogFactor, densityFogFactor, reference, pmremTexture, screenUV, uniform, vec3, vec4 } from '../../../nodes/TSL.js';
 import { builtin } from '../../../nodes/accessors/BuiltinNode.js';
+import { sRGBTransferEOTF } from '../../../nodes/display/ColorSpaceFunctions.js';
 
-import { EquirectangularReflectionMapping, EquirectangularRefractionMapping } from '../../../constants.js';
+import { EquirectangularReflectionMapping, EquirectangularRefractionMapping, LinearSRGBColorSpace, SRGBColorSpace } from '../../../constants.js';
+import { ColorManagement } from '../../../math/ColorManagement.js';
 import { hashArray } from '../../../nodes/core/NodeUtils.js';
 import { error } from '../../../utils.js';
 
@@ -168,6 +170,7 @@ class NodeManager extends DataMap {
 		if ( renderObject.context.multiview === true ) {
 
 			nodeBuilder.enableMultiview();
+			nodeBuilder.xrLateLatching = renderObject.context.renderTarget?.xrLateViewUniforms != null;
 
 		}
 
@@ -815,21 +818,29 @@ class NodeManager extends DataMap {
 
 			if ( this.backend.isWebGLBackend || multiview ) {
 
-				output = texture( outputTarget, screenUV ).depth( builtin( 'gl_ViewID_OVR' ) ).renderOutput( renderer.toneMapping, renderer.currentColorSpace, renderer.dithering );
+				output = texture( outputTarget, screenUV ).depth( builtin( 'gl_ViewID_OVR' ) );
 
 			} else {
 
-				output = texture( outputTarget, screenUV ).depth( _outputLayerIndex ).renderOutput( renderer.toneMapping, renderer.currentColorSpace, renderer.dithering );
+				output = texture( outputTarget, screenUV ).depth( _outputLayerIndex );
 
 			}
 
 		} else {
 
-			output = texture( outputTarget, screenUV ).renderOutput( renderer.toneMapping, renderer.currentColorSpace, renderer.dithering );
+			output = texture( outputTarget, screenUV );
 
 		}
 
-		return output;
+		// The native sRGB attachment encodes on write. Dithering still operates in sRGB.
+		const colorSpace = renderer.currentColorSpace;
+		const nativeSRGB = ColorManagement.enabled && colorSpace === SRGBColorSpace &&
+			this.backend.isNativeSRGBOutput?.( renderer.getOutputRenderTarget() ) === true;
+		const decodeAfterDithering = nativeSRGB && renderer.dithering;
+		const shaderColorSpace = nativeSRGB && ! decodeAfterDithering ? LinearSRGBColorSpace : colorSpace;
+		const color = output.renderOutput( renderer.toneMapping, shaderColorSpace, renderer.dithering );
+
+		return decodeAfterDithering ? vec4( sRGBTransferEOTF( color.rgb ), color.a ) : color;
 
 	}
 

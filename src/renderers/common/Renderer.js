@@ -1792,7 +1792,9 @@ class Renderer {
 
 		const renderBundle = this._bundles.get( bundleGroup, camera, renderContext );
 		const renderBundleData = this.backend.get( renderBundle );
-		const renderBundleNeedsUpdate = this._bundleNeedsUpdate( bundleGroup, renderBundleData );
+		const xrLateViewUniforms = renderContext.renderTarget?.xrLateViewUniforms || null;
+		const renderBundleNeedsUpdate = this._bundleNeedsUpdate( bundleGroup, renderBundleData ) ||
+			( renderBundleData.xrLateViewUniforms || null ) !== xrLateViewUniforms;
 
 		if ( renderBundleNeedsUpdate ) {
 
@@ -1808,6 +1810,7 @@ class Renderer {
 
 			renderBundleData.version = bundleGroup.version;
 			renderBundleData.drawingPipeline = this.drawingPipeline;
+			renderBundleData.xrLateViewUniforms = xrLateViewUniforms;
 
 			const {
 				transparentDoublePass: transparentDoublePassObjects,

@@ -149,6 +149,14 @@ class WebGPUBindingUtils {
 
 		const bindLayoutGPU = this.createBindingsLayout( bindGroup );
 
+		if ( bindGroup.bindings.some( binding => binding.nodeUniform?.isXRLateViewUniforms === true ) ) {
+
+			// The projection texture and camera buffer belong to the same XR frame.
+			bindingsData.xrLateViewGroups = new WeakMap();
+			return;
+
+		}
+
 		let bindGroupGPU;
 
 		if ( cacheKey !== '' ) {
@@ -191,6 +199,8 @@ class WebGPUBindingUtils {
 	 *  @param {Buffer} binding - The buffer binding to update.
 	 */
 	updateBinding( binding ) {
+
+		if ( binding.nodeUniform?.isXRLateViewUniforms === true ) return;
 
 		const backend = this.backend;
 		const device = backend.device;
@@ -297,9 +307,10 @@ class WebGPUBindingUtils {
 	 *
 	 * @param {BindGroup} bindGroup - The bind group.
 	 * @param {GPUBindGroupLayout} layoutGPU - The GPU bind group layout.
+	 * @param {?GPUBufferBinding} xrLateViewUniforms - The current frame's view uniform binding.
 	 * @return {GPUBindGroup} The GPU bind group.
 	 */
-	createBindGroup( bindGroup, layoutGPU ) {
+	createBindGroup( bindGroup, layoutGPU, xrLateViewUniforms = null ) {
 
 		const backend = this.backend;
 		const device = backend.device;
@@ -313,9 +324,10 @@ class WebGPUBindingUtils {
 
 			if ( binding.isUniformBuffer ) {
 
-				const bindingData = backend.get( binding );
+				const resource = binding.nodeUniform?.isXRLateViewUniforms === true ?
+					xrLateViewUniforms : { buffer: backend.get( binding ).buffer };
 
-				_bindGroupDescriptor.entries.push( { binding: bindingPoint, resource: { buffer: bindingData.buffer } } );
+				_bindGroupDescriptor.entries.push( { binding: bindingPoint, resource } );
 
 			} else if ( binding.isStorageBuffer ) {
 
@@ -407,6 +419,29 @@ class WebGPUBindingUtils {
 		_bindGroupDescriptor.reset();
 
 		return bindGroupGPU;
+
+	}
+
+	/**
+	 * Returns a bind group for the frame's browser-owned camera buffer.
+	 *
+	 * @param {BindGroup} bindGroup - The bind group definition.
+	 * @param {GPUBufferBinding} resource - The current XR frame's view uniform binding.
+	 * @return {GPUBindGroup} The bind group for this frame.
+	 */
+	getXRLateViewBindGroup( bindGroup, resource ) {
+
+		const data = this.backend.get( bindGroup );
+		let group = data.xrLateViewGroups.get( resource );
+
+		if ( group === undefined ) {
+
+			group = this.createBindGroup( bindGroup, data.layout.layoutGPU, resource );
+			data.xrLateViewGroups.set( resource, group );
+
+		}
+
+		return group;
 
 	}
 
